@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 960 400" role="img" aria-labelledby="title desc">
   <title id="title">Watch Snapshot architecture: public demo and private sync</title>
-  <desc id="desc">Public: a synthetic fixture runs in the public browser dashboard on GitHub Pages. Private: the operator's runner reads their data from Garmin Connect, writes a local JSON file, and imports it into the private browser viewer. The two workflows do not exchange data. The Garmin key stays with the private runner.</desc>
+  <desc id="desc">Public: a synthetic fixture runs in the public browser dashboard on GitHub Pages. Private: the operator's runner reads their data from Garmin Connect, writes a local JSON file, and shares the file with a private loopback viewer, a local manual import, or optional read-only stdio MCP tools. The two workflows do not exchange data. The Garmin key stays with the private runner.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto">
       <path d="M2 2l7 4-7 4" fill="none" stroke="#cef77f" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
@@ -36,13 +36,13 @@
       <text x="150.5" y="282">Garmin Connect</text>
       <text x="369.5" y="282">Owner's sync runner</text>
       <text x="588.5" y="282">Private JSON file</text>
-      <text x="807.5" y="282">Local browser viewer</text>
+      <text x="807.5" y="282">Private dashboard + MCP</text>
     </g>
     <g fill="#b5c0b4" text-anchor="middle" font-size="12">
       <text x="150.5" y="301">Official Personal API</text>
-      <text x="369.5" y="301">Key read by CLI only</text>
+      <text x="369.5" y="301">Rolling refresh · runner only</text>
       <text x="588.5" y="301">Allowlisted summaries</text>
-      <text x="807.5" y="301">Open file • no upload</text>
+      <text x="807.5" y="301">Loopback / local stdio</text>
     </g>
     <text x="62" y="335" fill="#b5c0b4" font-size="12">Keep snapshots and credentials outside the checkout and any public web directory.</text>
     <text x="42" y="378" fill="#b5c0b4" font-size="13">Future shared service: approved Garmin developer access, OAuth consent, and tenant isolation.</text>

@@ -2,3 +2,9 @@
 !requirements.txt
 !watchsnapshot/
 !watchsnapshot/*.py
+!web/
+!web/index.html
+!web/app.js
+!web/snapshot.js
+!web/styles.css
+!web/mark.svg

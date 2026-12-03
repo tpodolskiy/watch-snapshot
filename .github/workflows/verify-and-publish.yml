@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install -r requirements.txt -r requirements-mcp.txt
       - run: python -m unittest discover -s tests -v
       - run: python -m unittest discover -s scripts -v
       - run: npm ci --ignore-scripts
@@ -49,6 +49,7 @@ jobs:
           test "$(docker image inspect --format '{{ .Config.User }}' watch-snapshot:smoke)" = '65532:65532'
           docker run --rm --network none --read-only --tmpfs /tmp watch-snapshot:smoke pull --help
           docker run --rm --network none --read-only --tmpfs /tmp watch-snapshot:smoke inspect --help
+          docker run --rm --network none --read-only --tmpfs /tmp watch-snapshot:smoke serve --help
           if docker run --rm --network none --read-only --tmpfs /tmp watch-snapshot:smoke pull --out /tmp/snapshot.json > check.txt 2>&1; then
             echo "Pull should fail without a key."
             exit 1

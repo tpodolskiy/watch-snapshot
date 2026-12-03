@@ -33,6 +33,7 @@
         <label for="snapshot-file" class="field-label">Snapshot JSON file</label>
         <input id="snapshot-file" type="file" accept=".json,application/json" aria-describedby="privacy">
         <p id="privacy">Your file stays in this tab. No uploads, accounts, or analytics.</p>
+        <button id="reload-private" type="button" class="subtle" hidden>Read latest private snapshot</button>
         <button id="reset-demo" type="button" class="subtle" disabled>Reset to demo</button>
       </div>
     </section>
@@ -67,6 +68,12 @@
       <div class="chart" id="chart"></div>
       <p class="chart-caption" id="chart-caption" aria-live="polite">Select a metric to explore its trend.</p>
       <details id="chart-details"><summary>View chart values as a table</summary><div class="table-wrap" id="chart-table"></div></details>
+    </section>
+    <section class="panel" aria-labelledby="calendar-heading">
+      <p class="eyebrow">DAILY CALENDAR</p><h2 id="calendar-heading">See the pattern week by week</h2>
+      <p class="muted" id="calendar-caption"></p>
+      <div class="calendar-window"><div class="calendar-grid" id="calendar-grid" aria-hidden="true"></div></div>
+      <p class="muted" id="calendar-legend">Hatched = not recorded · Outline = zero · Darker = higher, not necessarily better. Full values above.</p>
     </section>
     <section class="panel" aria-labelledby="workout-heading">
       <div class="section-title">

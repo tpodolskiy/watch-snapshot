@@ -138,7 +138,7 @@ def inspect_snapshot(data):
     }
 
 
-def inspect_file(path):
+def read_snapshot(path, *, owner_only=False):
     """Read a bounded local regular file, rejecting non-JSON and duplicate keys."""
     try:
         fd = os.open(Path(path).expanduser(), os.O_RDONLY |
@@ -148,6 +148,8 @@ def inspect_file(path):
             info = os.fstat(stream.fileno())
             if not stat.S_ISREG(info.st_mode):
                 raise ContractError("Snapshot input must be a regular local file.")
+            if owner_only and os.name == "posix" and (info.st_mode & 0o077 or info.st_uid != os.getuid()):
+                raise ContractError("Use an owner-only snapshot file (mode 0600).")
             if info.st_size > MAX_BYTES:
                 raise ContractError("Snapshot exceeds the 5 MiB input limit.")
             payload = stream.read(MAX_BYTES + 1)
@@ -164,7 +166,12 @@ def inspect_file(path):
         raise
     except (ValueError, RecursionError):
         raise ContractError("Snapshot is not valid UTF-8 JSON.") from None
-    return inspect_snapshot(data)
+    inspect_snapshot(data)
+    return data
+
+
+def inspect_file(path):
+    return inspect_snapshot(read_snapshot(path))
 
 
 def format_report(summary):

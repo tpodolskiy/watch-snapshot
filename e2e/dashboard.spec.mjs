@@ -57,3 +57,12 @@ test('invalid import leaves the state and layout intact at mobile width', async 
   await expect(page.locator('#data-status')).toContainText(/invalid|schema|could not|unable|not supported/i);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('daily calendar uses the trend selector and distinguishes missing sleep', async ({ page }) => {
+  await page.goto('/');
+  await selectFile(page, 'sample.json', Buffer.from(JSON.stringify(snapshot)));
+  await page.locator('#metric').selectOption('sleep_minutes');
+  await expect(page.locator('#calendar-caption')).toContainText('Sleep duration');
+  await expect(page.locator('#calendar-grid .calendar-cell[data-level="missing"]')).toHaveCount(2);
+  await expect(page.locator('#calendar-grid .calendar-cell[data-level="3"]')).toHaveCount(1);
+});

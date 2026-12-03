@@ -134,9 +134,9 @@
     }
     return {current, previous, deltas, partial: snapshot.warnings.length > 0};
   }
-  function trend(selection, metric) {
+  function trend(selection, metric, dailyOnly = false) {
     if (!Object.hasOwn(METRICS, metric)) throw new Error('Unknown metric.');
-    const n = totalDays(selection.start, selection.end), bin = n > 90 ? 7 : 1;
+    const n = totalDays(selection.start, selection.end), bin = n > 90 && !dailyOnly ? 7 : 1;
     const lookup = new Map(selection.daily.map((d) => [d.date, d[metric]]));
     const sums = new Map();
     if (metric === 'training') for (const a of selection.activities) {
@@ -163,6 +163,16 @@
     }
     return {weekly: bin === 7, points};
   }
+  function calendar(selection, metric) {
+    const points = trend(selection, metric, true).points.slice(-364);
+    const values = points.map((p) => p.value).filter((v) => finite(v) && v > 0);
+    const lo = values.length ? Math.min(...values) : 0, hi = values.length ? Math.max(...values) : 0;
+    const offset = (new Date(dateNumber(points[0].date)).getUTCDay() + 6) % 7;
+    return {offset, points: points.map((point) => ({
+      ...point, level: point.value === null ? 'missing' : point.value === 0 ? '0'
+        : String(hi === lo ? 3 : Math.min(4, 1 + Math.floor(4 * (point.value - lo) / (hi - lo)))),
+    }))};
+  }
   function csvCell(value) {
     if (value === undefined || value === null) return '';
     const string = String(value);
@@ -173,5 +183,5 @@
     const order = ['date', 'type', 'duration_minutes', 'distance_km', 'avg_hr_bpm'];
     return [[...order, 'source'].join(','), ...activities.map((a) => [...order.map((key) => csvCell(a[key])), csvCell(source)].join(','))].join('\r\n') + '\r\n';
   }
-  return Object.freeze({MAX_BYTES, DAILY_KEYS, METRICS, validate, demoData, filter, compare, trend, mean, workoutCSV, totalDays});
+  return Object.freeze({MAX_BYTES, DAILY_KEYS, METRICS, validate, demoData, filter, compare, trend, calendar, mean, workoutCSV, totalDays});
 });

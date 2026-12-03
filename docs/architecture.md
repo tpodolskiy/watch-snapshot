@@ -11,23 +11,27 @@ flowchart LR
   C -->|Official read-only Personal API| S
   S -->|Allowlisted summaries| J[Private JSON snapshot]
   J -->|Local file selection| V[Static browser dashboard]
+  S -->|Optional rolling refresh| J
+  J -->|Local read| L[Private loopback dashboard]
+  J -->|Local read| M[Optional read-only stdio MCP]
   F[Synthetic fixture] --> D[Public GitHub Pages demo]
 ```
 
 The browser and sync process are independent. The CLI exchanges the owner's Personal API key for a short-lived access token, reads date-bounded Garmin Connect summaries, and writes a minimized snapshot. The dashboard does not call Garmin, need credentials, or upload imported data. A user's snapshot is never part of the demo build. The exporter distinguishes unavailable data from genuine zero values; do not infer training changes from an incomplete window.
 
-The design is intentionally less operationally expensive than a shared application: there is no account database, public ingest endpoint, permanent snapshot storage service, or cross-user trust boundary. It also makes the dashboard portable; it can be used with an existing snapshot while offline. The trade-off is that there is no hosted one-click login or automatic phone-to-dashboard sync. See the [Garmin Personal API FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq) and [official endpoint reference](https://developer.garmin.com/gc-developer-program/personal/swagger-docs).
+The design is intentionally less operationally expensive than a shared application: there is no account database, public ingest endpoint, permanent snapshot storage service, or cross-user trust boundary. It also makes the dashboard portable; it can be used with an existing snapshot while offline. The trade-off is that there is no hosted one-click login. Private refresh starts after Garmin Connect receives the watch data. See the [Garmin Personal API FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq) and [official endpoint reference](https://developer.garmin.com/gc-developer-program/personal/swagger-docs).
 
 ## Private scheduled sync
 
-Run the CLI as a restricted user on a private server, home computer, or dedicated private runner you control. Put the key outside the checkout in a file readable only by that user or inject it with the scheduler's secret manager. Run from the checkout with the virtual environment's Python, set the key-file path in the scheduler, and write to a private directory. For example, on a machine where the checkout and private output directory already exist:
+The opt-in `serve` process owns a single rolling snapshot. It backfills on first run, then refetches the configured overlap and any uncovered dates after downtime; it replaces the refreshed dates rather than appending duplicates. Strict normalization and an atomic rename protect the last good file. Edits older than the overlap need a fresh backfill. Use one writer per path.
 
-```cron
-GARMIN_API_KEY_FILE=/home/watchsync/.config/watch-snapshot/garmin-key
-20 6 * * * cd /home/watchsync/watch-snapshot && .venv/bin/python -m watchsnapshot pull --days 14 --out /home/watchsync/private/latest.json
-```
+A private viewer reads the file through a same-origin loopback endpoint with no public listener, using hostname checks, cache prevention, and no uploads. The browser polls the local file, not Garmin. The optional stdio MCP adapter reads the same file on demand without a Garmin credential or sync tool. Public Pages never ships the live endpoint, MCP, or snapshots.
 
-Check the host's scheduled timezone before choosing a time. Do not log or publish the snapshot, place it under a web root, or transfer it through an untrusted channel. Use a private, authenticated channel if you need to retrieve it remotely. Allow for late device sync, key expiration, partial data and upstream rate limits. For privacy, keep only the history you need and remove unused snapshots and CSVs.
+See [private deployment](private-host.md) and [MCP setup](mcp.md). Use a dedicated single-user host if you need an always-on deployment.
+
+## Related projects
+
+[garmin-dash](https://github.com/yong-space/garmin-dash) demonstrates scheduled, self-hosted sync and calendar views. [garmin-personal-mcp](https://github.com/indaco/garmin-personal-mcp) demonstrates direct Garmin access in AI clients. Watch Snapshot implements those ideas independently, with a static synthetic demo and tools that read only a local, minimized snapshot.
 
 ## Future: a genuinely multi-user service
 

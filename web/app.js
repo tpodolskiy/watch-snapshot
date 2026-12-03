@@ -1,8 +1,11 @@
-/* No API calls, telemetry, service worker, or imported-data persistence. */
+/* The public build makes no data requests. Private mode reads its own loopback origin only. */
 'use strict';
 (() => {
   const m = globalThis.WatchSnapshotModel;
   const el = (id) => document.getElementById(id);
+  const privateMode = document.querySelector('meta[name="watch-snapshot-mode"]')?.content === 'private'
+    && location.protocol === 'http:' && location.hostname === '127.0.0.1';
+  let followPrivate = privateMode, fromServer = false, privateVersion = null;
   let snapshot = m.demoData(), demoMode = true, generation = 0, view = null;
   const nfmt = new Intl.NumberFormat(undefined, {maximumFractionDigits: 1});
   const fmt = (x) => Number.isFinite(x) ? nfmt.format(x) : '—';
@@ -22,10 +25,15 @@
     el('data-status').textContent = message;
     el('data-status').dataset.error = String(error);
   };
-  function setSnapshot(next, demo) {
+  function setSnapshot(next, demo, live = false) {
+    const priorWindow = snapshot.window;
+    const keep = live && fromServer;
+    const priorStart = el('start-date').value, priorEnd = el('end-date').value;
+    const priorType = el('activity-type').value;
+    fromServer = live;
     snapshot = next;
     demoMode = demo;
-    el('mode-tag').textContent = demo ? 'Synthetic demo' : 'Local snapshot';
+    el('mode-tag').textContent = demo ? 'Synthetic demo' : live ? 'Private auto-view' : 'Local snapshot';
     el('reset-demo').disabled = demo;
     el('data-source').hidden = next.source !== 'garmin';
     el('data-source').textContent = next.source === 'garmin' ? 'Source: Garmin' : '';
@@ -33,17 +41,21 @@
       const input = el(id);
       input.min = next.window.start;
       input.max = next.window.end;
-      input.value = value;
+      const selected = id === 'start-date' ? priorStart : priorEnd;
+      const edge = id === 'start-date' ? priorWindow.start : priorWindow.end;
+      input.value = keep && selected !== edge && selected >= input.min && selected <= input.max ? selected : value;
     }
     const types = [...new Set(next.activities.map((a) => a.type))].sort();
     el('activity-type').replaceChildren(option('', 'All activities'), ...types.map((x) => option(x, title(x))));
+    if (keep && types.includes(priorType)) el('activity-type').value = priorType;
     el('source-note').textContent = next.source === 'synthetic'
       ? 'This dataset is entirely synthetic. No athlete or Garmin account is represented.'
-      : 'Source: Garmin Connect Personal API. The snapshot does not identify a device model. Imported data remains in the browser tab.';
+      : live ? 'Source: Garmin Connect Personal API. Served only on the machine running Watch Snapshot or via your private SSH tunnel.'
+        : 'Source: Garmin Connect Personal API. Imported data remains in the browser tab.';
     el('warnings-list').hidden = next.warnings.length === 0;
     el('warnings-list').replaceChildren(...next.warnings.map((w) => element('li', w)));
     const when = new Date(next.generated_at).toLocaleString();
-    status((demo ? 'Showing synthetic demo' : 'Local snapshot opened') + ' · ' + next.window.start + ' through ' + next.window.end
+    status((demo ? 'Showing synthetic demo' : live ? 'Private snapshot' : 'Local snapshot opened') + ' · ' + next.window.start + ' through ' + next.window.end
       + (demo ? '' : ' · Generated ' + when));
     render();
   }
@@ -156,8 +168,29 @@
         ? 'At least one period extends beyond the snapshot. Changes are hidden rather than counting those days as zero.'
         : 'Changes are shown only for metrics with complete coverage in both periods. Sleep and HRV averages describe recorded nights only.';
   }
+  function renderCalendar(selection) {
+    const grid = el('calendar-grid');
+    grid.replaceChildren();
+    if (!selection) {
+      el('calendar-caption').textContent = 'Select a valid date range.';
+      return;
+    }
+    const metric = el('metric').value, [label, unit] = m.METRICS[metric];
+    const {offset, points} = m.calendar(selection, metric);
+    el('calendar-caption').textContent = label + ' · Monday to Sunday in each column · '
+      + points[0].date + ' to ' + points.at(-1).date + (m.totalDays(selection.start, selection.end) > 364 ? ' · Most recent 52 weeks shown' : '');
+    const nodes = Array.from({length: offset}, () => element('span'));
+    for (const point of points) {
+      const cell = element('span', undefined, 'calendar-cell');
+      cell.dataset.level = point.level;
+      cell.title = point.date + ': ' + (point.value === null ? 'Not recorded' : fmt(point.value) + ' ' + unit);
+      nodes.push(cell);
+    }
+    grid.append(...nodes);
+  }
   function render() {
     view = m.filter(snapshot, el('start-date').value, el('end-date').value, el('activity-type').value);
+    renderCalendar(view);
     renderComparison(view && m.compare(snapshot, view.start, view.end, el('activity-type').value));
     el('filter-error').hidden = Boolean(view);
     el('filter-error').textContent = view ? '' : 'Select a valid date range within the snapshot.';
@@ -198,6 +231,7 @@
   el('snapshot-file').addEventListener('change', async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    followPrivate = false;
     const request = ++generation;
     try {
       if (file.size > m.MAX_BYTES) throw new Error('Choose a JSON file under 5 MiB.');
@@ -210,6 +244,7 @@
     }
   });
   el('reset-demo').addEventListener('click', () => {
+    followPrivate = false;
     generation += 1;
     el('snapshot-file').value = '';
     setSnapshot(m.demoData(), true);
@@ -225,5 +260,32 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
+  async function readPrivate(explicit = false) {
+    const request = ++generation;
+    try {
+      const response = await fetch('/api/snapshot', {cache: 'no-store', redirect: 'error'});
+      if (!response.ok) throw new Error();
+      const next = m.validate(await response.json());
+      if (request !== generation) return;
+      if (explicit || privateVersion !== next.generated_at || !fromServer) {
+        privateVersion = next.generated_at;
+        setSnapshot(next, false, true);
+      } else if (el('data-status').dataset.error === 'true') {
+        status('Private snapshot available · Generated ' + new Date(next.generated_at).toLocaleString());
+      }
+    } catch {
+      if (request === generation) {
+        status(fromServer ? 'Showing the last private snapshot. Latest snapshot is unavailable.'
+          : 'No private snapshot yet. The dashboard can still show the demo or open a file.', true);
+      }
+    }
+  }
   setSnapshot(snapshot, demoMode);
+  if (privateMode) {
+    el('reload-private').hidden = false;
+    el('privacy').textContent = 'The private view reads your local snapshot. Files you open by hand stay in this tab.';
+    el('reload-private').addEventListener('click', () => { followPrivate = true; readPrivate(true); });
+    readPrivate();
+    setInterval(() => { if (followPrivate) readPrivate(); }, 30000);
+  }
 })();

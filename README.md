@@ -8,11 +8,12 @@
 
 | I want to… | Start here |
 | --- | --- |
-| Try the dashboard without a Garmin account | Open the [public synthetic demo](https://tpodolskiy.github.io/watch-snapshot/). Filter workouts, compare equal periods, inspect coverage, and export CSV. |
+| Try the dashboard without a Garmin account | Open the [public synthetic demo](https://tpodolskiy.github.io/watch-snapshot/). Filter workouts, compare equal periods, explore the daily heatmap, and export CSV. |
 | Explore my own records | [Pull a private snapshot](#pull-your-garmin-data) with the read-only CLI, then import it into the [local viewer](#run-the-local-viewer). |
-| Automate my own pulls | Use the [private host or Docker guide](docs/private-host.md). A scheduled job does not need a public endpoint. |
+| Keep my dashboard up to date | Run the [private auto-sync dashboard](#run-it-on-your-own-host) on a laptop, home server, or private VPS. |
+| Ask an AI client about my records | Opt into the [read-only local MCP adapter](docs/mcp.md). |
 
-![Architecture showing two independent data paths. The public Pages viewer loads a synthetic example; a private runner reads the Garmin Connect Personal API and generates a JSON file opened in a local browser.](docs/architecture.svg)
+![Architecture showing two independent data paths. The public Pages viewer loads a synthetic example; a private runner reads the Garmin Connect Personal API and generates a private JSON file for the browser or local MCP.](docs/architecture.svg)
 
 The public site publishes only static code and invented data. There is no account system, hosted key form, or shared personal sync service. Watch Snapshot is independent of Garmin and is not a medical device.
 
@@ -24,7 +25,7 @@ From the repository root, run the command below, then open [http://127.0.0.1:800
 python3 -m http.server 8000 --bind 127.0.0.1 --directory web
 ```
 
-This serves only the static `web` folder over loopback. Keep real exports outside that folder. A [viewer release](https://github.com/tpodolskiy/watch-snapshot/releases) contains those static files; unzip it and serve the resulting directory over loopback. Opening `index.html` directly may also work, depending on your browser.
+This serves only the static `web` folder over loopback. Keep real exports outside that folder. The [viewer archive](https://github.com/tpodolskiy/watch-snapshot/releases), when available, contains those same files. Unzip it and serve the resulting directory over loopback. Opening `index.html` directly may also work, depending on your browser.
 
 ## Pull your Garmin data
 
@@ -69,13 +70,22 @@ The [v1 JSON Schema](schema/snapshot-v1.schema.json) is a portable description o
 
 ## Run it on your own host
 
-Use the same CLI from a private machine, runner, or scheduled job you control. Use a private output directory, keep logs free of keys and records, and load the resulting JSON into your offline viewer. For example, schedule a daily or weekly run using a dedicated service account instead of running a browser or using a shared upload endpoint. See [private host and Docker setup](docs/private-host.md) and the [multi-user upgrade path](docs/architecture.md).
+After installing the CLI and setting up the key file above, replace manual export and import with one command:
+
+```sh
+python -m watchsnapshot serve --out "$HOME/watch-snapshots/latest.json" --sync-minutes 60
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The background worker fetches 28 days the first time, then refreshes recent dates and catches up after downtime. The browser shows when the snapshot was generated, loads updates automatically, and keeps the last good data if an update fails. The Garmin watch still has to sync to Garmin Connect. For a no-key preview of a file you already pulled, omit `--sync-minutes`.
+
+The viewer listens only on loopback and has no login. Run it on a trusted single-user machine, never expose its port directly, and use the [private hosting guide](docs/private-host.md) for an always-on Linux host. The public demo remains static; it never uses the private endpoint.
 
 **Do not set a real Garmin key in this public repository or deploy your snapshots to GitHub Pages.** GitHub Pages hosts only the static viewer and synthetic fixture. A shared, hosted connection for other people's Garmin accounts is a separate project that should go through Garmin's developer program.
 
 ## Verify locally
 
 ```sh
+python -m pip install -r requirements.txt -r requirements-mcp.txt
 python -m unittest discover -s tests -v
 ```
 

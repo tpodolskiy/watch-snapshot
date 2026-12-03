@@ -109,3 +109,11 @@ test('period comparison declines warning-marked or missing metric deltas but kee
   a.deepEqual(p.deltas, {count: null, duration: null, sleep: null, hrv: null});
   a.equal(model.compare(d, '2026-03-04', '2026-03-03'), null);
 });
+
+test('daily calendar aligns Monday starts and distinguishes zero, gaps and values', () => {
+  const selection = {start: '2026-05-04', end: '2026-05-06', partial: false,
+    daily: [{date: '2026-05-04', steps: 0}, {date: '2026-05-06', steps: 4100}], activities: []};
+  const heat = model.calendar(selection, 'steps');
+  a.equal(heat.offset, 0);
+  a.deepEqual(heat.points.map((p) => p.level), ['0', 'missing', '3']);
+});

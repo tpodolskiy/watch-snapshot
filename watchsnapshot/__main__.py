@@ -111,6 +111,13 @@ def main(argv=None, *, client_factory=garmin_client, environ=os.environ, now=Non
     pull.add_argument("--out", required=True, help="Local snapshot JSON file path (keep it private).")
     pull.add_argument("--accept-partial", action="store_true",
                       help="Explicitly allow replacing the file when some endpoints fail.")
+    serve = commands.add_parser("serve", help="Open a loopback-only dashboard; optionally refresh in the background.")
+    serve.add_argument("--out", required=True, help="Private snapshot file to read or refresh.")
+    serve.add_argument("--port", type=int, default=8765, help="Loopback TCP port (default 8765).")
+    serve.add_argument("--sync-minutes", type=int, help="Opt into Garmin refresh on startup and at this interval (15–1440).")
+    serve.add_argument("--days", type=int, default=28, help="Rolling window in days (default 28).")
+    serve.add_argument("--overlap", type=int, help="Recent days to refetch (default 3 or the window, if shorter).")
+    serve.add_argument("--timezone", default="UTC", help="IANA zone for the sync window.")
     inspect = commands.add_parser("inspect", help="Validate a local snapshot and report coverage without showing readings.")
     inspect.add_argument("path", help="Path to a local Watch Snapshot JSON file.")
     inspect.add_argument("--json", action="store_true", dest="json_mode", help="Print a JSON coverage report.")
@@ -127,6 +134,38 @@ def main(argv=None, *, client_factory=garmin_client, environ=os.environ, now=Non
         zone = ZoneInfo(args.timezone)
     except (ZoneInfoNotFoundError, ValueError):
         parser.error("Unknown IANA timezone.")
+    if args.command == "serve":
+        from .local import refresh, run
+
+        overlap = args.overlap if args.overlap is not None else min(3, args.days)
+        if not 1 <= overlap <= args.days <= MAX_DAYS or not 1 <= args.port <= 65535:
+            parser.error("Choose a valid port and 1 <= overlap <= days <= 366.")
+        if args.sync_minutes is not None and not 15 <= args.sync_minutes <= 1440:
+            parser.error("--sync-minutes must be between 15 and 1440.")
+        path = Path(args.out).expanduser()
+        try:
+            # Static/demo build inputs must never be used as the private output path.
+            checkout = Path(__file__).resolve().parent.parent
+            if args.sync_minutes and path.resolve().is_relative_to(checkout):
+                raise PullError("Save the private snapshot outside the project and its publish directories.")
+            task = None
+            if args.sync_minutes is not None:
+                key = load_key(environ)
+
+                def task():
+                    day = (now or dt.datetime.now(dt.timezone.utc)).astimezone(zone).date()
+                    refresh(path, day, args.days, overlap, client_factory, key, write=write_snapshot)
+
+            run(path, args.port, task, (args.sync_minutes or 60) * 60)
+            return 0
+        except PullError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        except OSError:
+            print("Could not open the private dashboard. Check whether the port is in use.", file=sys.stderr)
+            return 1
+        except KeyboardInterrupt:
+            return 0
     today = (now or dt.datetime.now(dt.timezone.utc)).astimezone(zone).date()
     if args.start is not None or args.end is not None:
         if not (args.start and args.end) or args.days is not None:

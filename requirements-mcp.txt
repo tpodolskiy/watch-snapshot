@@ -1,0 +1,2 @@
+# Optional: the local read-only agent adapter. Not needed by the exporter or demo.
+mcp==2.3.0
