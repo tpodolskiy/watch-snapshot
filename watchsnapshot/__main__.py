@@ -13,7 +13,7 @@ import tempfile
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from .contract import ContractError, format_report, inspect_file
+from .contract import ContractError, format_report, inspect_file, inspect_snapshot
 from .snapshot import MAX_DAYS, PullError, collect
 
 OFFICIAL_ORIGIN = "https://personal.connectapi.garmin.com"
@@ -143,6 +143,10 @@ def main(argv=None, *, client_factory=garmin_client, environ=os.environ, now=Non
         key = load_key(environ)
         with client_factory(key) as client:
             result = collect(client, begin, end, accept_partial=args.accept_partial)
+        try:
+            inspect_snapshot(result)
+        except ContractError:
+            raise PullError("Garmin summary exceeded the expected bounds. Try a shorter window; no snapshot was replaced.") from None
         target = Path(args.out).expanduser()
         if not result["daily"] and not result["activities"] and os.path.lexists(target):
             raise PullError("Garmin returned no usable records. Existing snapshot kept; use a different --out to save an empty window.")
