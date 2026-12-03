@@ -5,6 +5,7 @@ import unittest
 from zipfile import ZipFile
 
 from package_viewer import ASSETS, build
+from stage_demo import stage
 
 
 class PackagingTests(unittest.TestCase):
@@ -23,6 +24,27 @@ class PackagingTests(unittest.TestCase):
             with ZipFile(a) as zipf:
                 self.assertEqual(set(zipf.namelist()), {*ASSETS, "LICENSE", "README-OFFLINE.md"})
                 self.assertIsNone(zipf.testzip())
+
+    def test_deployed_assets_are_hashed_and_allowlisted(self):
+        with TemporaryDirectory() as path:
+            root = Path(path)
+            web = root / "web"
+            web.mkdir()
+            for name in ASSETS[1:]:
+                (web / name).write_text(name, encoding="utf-8")
+            (web / "index.html").write_text(
+                " ".join(f"./{name}" for name in (*ASSETS[1:], "mark.svg")), encoding="utf-8"
+            )
+            (web / "private-export.json").write_text("excluded", encoding="utf-8")
+            stage(root, root / "public")
+            published = {p.name for p in (root / "public").iterdir()}
+            self.assertEqual(len(published), len(ASSETS))
+            self.assertIn("index.html", published)
+            self.assertNotIn("private-export.json", published)
+            index = (root / "public" / "index.html").read_text()
+            for name in published - {"index.html"}:
+                self.assertIn(f"./{name}", index)
+                self.assertRegex(name, r"\.[0-9a-f]{16}\.")
 
     def test_invalid_version_never_writes(self):
         with TemporaryDirectory() as path:

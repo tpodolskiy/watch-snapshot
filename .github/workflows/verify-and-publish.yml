@@ -65,11 +65,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Stage only the synthetic static demo
-        run: |
-          mkdir public-demo
-          for file in index.html mark.svg styles.css snapshot.js app.js; do
-            cp "web/$file" "public-demo/$file"
-          done
+        run: python3 scripts/stage_demo.py public-demo
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: public-demo
