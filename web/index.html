@@ -49,6 +49,16 @@
       <p id="filter-error" class="error" role="alert" hidden></p>
       <div id="summary-cards" class="cards" aria-label="Summary metrics"></div>
     </section>
+    <section class="panel comparison" aria-labelledby="comparison-heading">
+      <p class="eyebrow">COMPARE PERIODS</p><h2 id="comparison-heading">Against the previous period</h2>
+      <p id="comparison-range" class="muted" aria-live="polite"></p>
+      <p class="muted">Compares the selected dates to the same number of days immediately before them. Activity filters apply to workouts; sleep and HRV include all recorded nights.</p>
+      <div class="table-wrap"><table aria-labelledby="comparison-heading">
+        <thead><tr><th scope="col">Metric</th><th scope="col">Selected</th><th scope="col">Previous</th><th scope="col">Change</th></tr></thead>
+        <tbody id="comparison-rows"></tbody>
+      </table></div>
+      <p id="comparison-note" class="muted"></p>
+    </section>
     <section class="panel" aria-labelledby="trend-heading">
       <div class="section-title">
         <div><p class="eyebrow">02 / TRENDS</p><h2 id="trend-heading">Training over time</h2></div>

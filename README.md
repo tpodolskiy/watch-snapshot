@@ -1,20 +1,30 @@
 # Watch Snapshot
 
-**Sync your Garmin training and recovery summaries on a machine you control. Explore them in a browser without uploading a file.**
+**Explore training and recovery from Garmin Connect without handing your API key or health data to a hosted dashboard.**
 
-[Try the public demo](https://tpodolskiy.github.io/watch-snapshot/) · [Architecture](docs/architecture.md) · [Security](SECURITY.md) · [Contribute](CONTRIBUTING.md)
+[![Verify and publish demo](https://github.com/tpodolskiy/watch-snapshot/actions/workflows/verify-and-publish.yml/badge.svg)](https://github.com/tpodolskiy/watch-snapshot/actions/workflows/verify-and-publish.yml)
 
-The public demo uses **synthetic data** and needs no account. For your own data, use the local CLI and your own Garmin Connect Personal API key. This is an independent open-source project, not a Garmin service or medical device.
+**[Open the live demo →](https://tpodolskiy.github.io/watch-snapshot/)** · [Download the viewer](https://github.com/tpodolskiy/watch-snapshot/releases) · [Architecture](docs/architecture.md) · [Contribute](CONTRIBUTING.md)
 
-## Try it in a minute
+| I want to… | Start here |
+| --- | --- |
+| Try the dashboard without a Garmin account | Open the [public synthetic demo](https://tpodolskiy.github.io/watch-snapshot/). Filter workouts, compare equal periods, inspect coverage, and export CSV. |
+| Explore my own records | [Pull a private snapshot](#pull-your-garmin-data) with the read-only CLI, then import it into the [local viewer](#run-the-local-viewer). |
+| Automate my own pulls | Use the [private host or Docker guide](docs/private-host.md). A scheduled job does not need a public endpoint. |
 
-Open the demo to explore date and activity filters, workout and recovery charts, and CSV export. For a local viewer, clone or download this repository. Nothing needs to be built. From the repository root, run this and open [http://127.0.0.1:8000](http://127.0.0.1:8000):
+![Architecture showing two independent data paths. The public Pages viewer loads a synthetic example; a private runner reads the Garmin Connect Personal API and generates a JSON file opened in a local browser.](docs/architecture.svg)
+
+The public site publishes only static code and invented data. There is no account system, hosted key form, or shared personal sync service. Watch Snapshot is independent of Garmin and is not a medical device.
+
+## Run the local viewer
+
+From the repository root, run the command below, then open [http://127.0.0.1:8000](http://127.0.0.1:8000). Nothing needs to be built.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory web
 ```
 
-It serves only the static `web` folder on your own machine and works without internet access. Keep real exports outside that folder. Opening `web/index.html` directly may also work, depending on your browser.
+This serves only the static `web` folder over loopback. Keep real exports outside that folder. A [viewer release](https://github.com/tpodolskiy/watch-snapshot/releases) contains those static files; unzip it and serve the resulting directory over loopback. Opening `index.html` directly may also work, depending on your browser.
 
 ## Pull your Garmin data
 
@@ -46,6 +56,17 @@ Use `--start YYYY-MM-DD --end YYYY-MM-DD` instead of `--days` for an exact inclu
 
 Your watch must first sync to Garmin Connect. The CLI reads supported summaries rather than raw sensor streams or GPS routes. Coverage varies by device and sync history. Missing readings are not zero, and a snapshot is not a live feed or a diagnosis.
 
+## Inspect a snapshot
+
+Validate a local snapshot without a Garmin account or network request. The command reports the requested date range, row counts, metric coverage, and warning count, not health measurements.
+
+```sh
+python -m watchsnapshot inspect "$HOME/watch-snapshots/latest.json"
+python -m watchsnapshot inspect "$HOME/watch-snapshots/latest.json" --json
+```
+
+The [v1 JSON Schema](schema/snapshot-v1.schema.json) is a portable description of the file; the CLI additionally checks dates and other relationships between fields.
+
 ## Run it on your own host
 
 Use the same CLI from a private machine, runner, or scheduled job you control. Use a private output directory, keep logs free of keys and records, and load the resulting JSON into your offline viewer. For example, schedule a daily or weekly run using a dedicated service account instead of running a browser or using a shared upload endpoint. See [private host and Docker setup](docs/private-host.md) and the [multi-user upgrade path](docs/architecture.md).
@@ -60,4 +81,4 @@ python -m unittest discover -s tests -v
 
 Browser-test setup lives in [CONTRIBUTING.md](CONTRIBUTING.md). Tests use fake API clients and synthetic fixtures; CI needs no real Garmin credential.
 
-[MIT License](LICENSE) · [Project and launch notes](docs/launch.md)
+[MIT License](LICENSE) · [Security](SECURITY.md) · [Maintainer handbook](docs/maintainer.md) · [Project and launch notes](docs/launch.md)

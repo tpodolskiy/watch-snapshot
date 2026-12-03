@@ -13,6 +13,7 @@ import tempfile
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from .contract import ContractError, format_report, inspect_file
 from .snapshot import MAX_DAYS, PullError, collect
 
 OFFICIAL_ORIGIN = "https://personal.connectapi.garmin.com"
@@ -110,7 +111,18 @@ def main(argv=None, *, client_factory=garmin_client, environ=os.environ, now=Non
     pull.add_argument("--out", required=True, help="Local snapshot JSON file path (keep it private).")
     pull.add_argument("--accept-partial", action="store_true",
                       help="Explicitly allow replacing the file when some endpoints fail.")
+    inspect = commands.add_parser("inspect", help="Validate a local snapshot and report coverage without showing readings.")
+    inspect.add_argument("path", help="Path to a local Watch Snapshot JSON file.")
+    inspect.add_argument("--json", action="store_true", dest="json_mode", help="Print a JSON coverage report.")
     args = parser.parse_args(argv)
+    if args.command == "inspect":
+        try:
+            summary = inspect_file(args.path)
+        except ContractError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print(json.dumps(summary, indent=2) if args.json_mode else format_report(summary))
+        return 0
     try:
         zone = ZoneInfo(args.timezone)
     except (ZoneInfoNotFoundError, ValueError):

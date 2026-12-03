@@ -112,8 +112,53 @@
     const body = element('tbody'); body.append(...points.map((p) => tableRow([p.date, fmt(p.value), p.recordedDays])));
     table.append(head, body); el('chart-table').append(table);
   }
+  function renderComparison(comparison) {
+    const rows = el('comparison-rows'), range = el('comparison-range'), note = el('comparison-note');
+    rows.replaceChildren();
+    if (!comparison) {
+      range.textContent = 'Select a valid date range to compare.';
+      note.textContent = '';
+      return;
+    }
+    const {current, previous, deltas, partial} = comparison;
+    range.textContent = `Selected: ${current.start} to ${current.end} · Previous: ${previous.start} to ${previous.end}`;
+    const fields = [
+      ['count', 'Logged workouts', '', 'days in snapshot', 1],
+      ['duration', 'Recorded workout time', ' h', 'workouts with time', 60],
+      ['sleep', 'Average sleep', ' h', 'nights recorded', 60],
+      ['hrv', 'Average overnight HRV', ' ms', 'nights recorded', 1],
+    ];
+    for (const [key, label, unit, description, divisor] of fields) {
+      const row = element('tr');
+      row.dataset.metric = key;
+      const th = element('th', label); th.scope = 'row'; row.append(th);
+      for (const period of [current, previous]) {
+        const v = period.metrics[key];
+        const cell = element('td');
+        cell.append(element('span', Number.isFinite(v.value) ? fmt(v.value / divisor) + unit : '—'));
+        const coverage = !period.coveredDays ? 'Outside snapshot'
+          : `${v.recorded}/${v.possible} ${description}`;
+        cell.append(element('small', coverage, 'period-coverage'));
+        if (key === 'duration' && period.coveredDays && period.coveredDays < period.requestedDays) {
+          cell.append(element('small', `${period.coveredDays}/${period.requestedDays} days in snapshot`, 'period-coverage'));
+        }
+        row.append(cell);
+      }
+      const delta = deltas[key];
+      const difference = Number.isFinite(delta) ? (delta > 0 ? '+' : delta < 0 ? '−' : '') + fmt(Math.abs(delta) / divisor) + unit : 'Not comparable';
+      row.append(element('td', difference, Number.isFinite(delta) ? 'period-delta' : 'muted'));
+      rows.append(row);
+    }
+    const bothInside = [current, previous].every((p) => p.coveredDays === p.requestedDays);
+    note.textContent = partial
+      ? 'This snapshot has warnings, so changes are hidden. Values shown only describe the records present.'
+      : !bothInside
+        ? 'At least one period extends beyond the snapshot. Changes are hidden rather than counting those days as zero.'
+        : 'Changes are shown only for metrics with complete coverage in both periods. Sleep and HRV averages describe recorded nights only.';
+  }
   function render() {
     view = m.filter(snapshot, el('start-date').value, el('end-date').value, el('activity-type').value);
+    renderComparison(view && m.compare(snapshot, view.start, view.end, el('activity-type').value));
     el('filter-error').hidden = Boolean(view);
     el('filter-error').textContent = view ? '' : 'Select a valid date range within the snapshot.';
     el('export-csv').disabled = !view || view.activities.length === 0;

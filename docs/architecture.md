@@ -2,6 +2,8 @@
 
 ## What ships
 
+![Public sample dashboard and private Garmin sync shown as separate paths](architecture.svg)
+
 ```mermaid
 flowchart LR
   W[Wearable] --> C[Garmin Connect cloud]

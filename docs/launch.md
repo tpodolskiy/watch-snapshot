@@ -13,7 +13,7 @@ Watch Snapshot pairs an official read-only connector with a no-account sample de
 
 ### Short launch draft
 
-> I built Watch Snapshot, an open-source Garmin Connect dashboard that keeps credentials out of the browser. The demo uses synthetic data and opens without an account. For personal use, a small CLI reads the official Garmin API and saves a private JSON snapshot you can open offline. I’d love feedback on which recovery trends or data gaps the dashboard should explain better.
+> I built Watch Snapshot, an open-source Garmin Connect dashboard that keeps credentials out of the browser. The [live demo](https://tpodolskiy.github.io/watch-snapshot/) uses synthetic data and opens without an account. For personal use, a small CLI reads the official Garmin API and saves a private JSON snapshot you can open offline. I’d love feedback on which recovery trends or data gaps the dashboard should explain better.
 
 ### Portfolio blurb
 

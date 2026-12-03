@@ -56,3 +56,56 @@ test('CSV uses allowlisted columns, preserves zero, and neutralizes formula text
   a.match(csv, /"garmin"/);
   a.doesNotMatch(csv, /omit/);
 });
+const comparisonSample = () => model.validate({
+  schema_version: 1, source: 'synthetic', generated_at: '2026-03-05T12:00:00Z',
+  window: {start:'2026-03-01', end:'2026-03-04'},
+  daily: [
+    {date:'2026-03-01',sleep_minutes:360,hrv_ms:44}, {date:'2026-03-02',sleep_minutes:420,hrv_ms:42},
+    {date:'2026-03-03',sleep_minutes:420,hrv_ms:45}, {date:'2026-03-04',sleep_minutes:480,hrv_ms:43},
+  ],
+  activities: [
+    {date:'2026-03-01',type:'running',duration_minutes:40},
+    {date:'2026-03-02',type:'cycling',duration_minutes:45},
+    {date:'2026-03-03',type:'running',duration_minutes:20},
+    {date:'2026-03-04',type:'running',duration_minutes:50},
+  ],
+  warnings: [],
+});
+
+test('period comparison matches previous dates, filters workouts only, and reports covered records', () => {
+  const result = model.compare(comparisonSample(), '2026-03-03', '2026-03-04', 'running');
+  a.deepEqual([result.previous.start, result.previous.end], ['2026-03-01', '2026-03-02']);
+  a.deepEqual(result.deltas, {count: 1, duration: 30, sleep: 60, hrv: 1});
+  a.equal(result.current.metrics.duration.recorded, 2);
+  a.equal(result.current.metrics.sleep.recorded, 2);
+});
+test('period comparison with a partly covered prior window never uses the missing days as zero', () => {
+  const result = model.compare(comparisonSample(), '2026-03-02', '2026-03-03', 'running');
+  a.equal(result.previous.requestedDays, 2);
+  a.equal(result.previous.coveredDays, 1);
+  a.equal(result.previous.metrics.count.value, 1);
+  a.deepEqual(result.deltas, {count: null, duration: null, sleep: null, hrv: null});
+  const noPrior = model.compare(comparisonSample(), '2026-03-01', '2026-03-04');
+  a.equal(noPrior.previous.metrics.count.value, null);
+  a.equal(noPrior.previous.metrics.duration.value, null);
+});
+test('period comparison declines warning-marked or missing metric deltas but keeps true zero', () => {
+  let d = comparisonSample();
+  delete d.daily[2].hrv_ms;
+  delete d.activities[0].duration_minutes;
+  let p = model.compare(d, '2026-03-03', '2026-03-04', 'running');
+  a.equal(p.deltas.duration, null);
+  a.equal(p.deltas.hrv, null);
+  a.equal(p.current.metrics.hrv.recorded, 1);
+  a.equal(p.deltas.count, 1);
+  a.equal(p.deltas.sleep, 60);
+  p = model.compare(d, '2026-03-03', '2026-03-04', 'boxing');
+  a.equal(p.deltas.count, 0);
+  a.equal(p.deltas.duration, 0);
+  d = comparisonSample();
+  d.warnings.push('Activity fetching was incomplete');
+  p = model.compare(d, '2026-03-03', '2026-03-04', 'running');
+  a.equal(p.partial, true);
+  a.deepEqual(p.deltas, {count: null, duration: null, sleep: null, hrv: null});
+  a.equal(model.compare(d, '2026-03-04', '2026-03-03'), null);
+});

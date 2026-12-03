@@ -18,4 +18,11 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-CI runs the Python and JavaScript tests and the Chromium browser suite before deploying the five static demo files from `web/`. No live Garmin credentials are used in CI.
+Run a quick container check if Docker is available:
+
+```sh
+docker build -t watch-snapshot:local .
+docker run --rm --network none watch-snapshot:local --help
+```
+
+CI runs the Python and JavaScript tests, Chromium browser suite, and container smoke test before deploying the static demo. No live Garmin credentials are used in CI. See [the maintainer handbook](docs/maintainer.md) for release and rollback procedures.
