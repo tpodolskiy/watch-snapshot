@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Watch Snapshot | Training &amp; Recovery</title>
+  <meta name="description" content="A local-first dashboard for training and recovery snapshots. The hosted demo uses synthetic data.">
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./snapshot.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to dashboard</a>
+  <header class="site-head wrap">
+    <a class="brand" href="./" aria-label="Watch Snapshot home">
+      <img src="./mark.svg" width="34" height="34" alt="">Watch Snapshot
+    </a>
+    <span id="mode-tag" class="badge">Synthetic demo</span>
+  </header>
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">TRAINING &amp; RECOVERY</p>
+        <h1 id="title">See how your training adds up.</h1>
+        <p id="data-source" class="source-attribution" hidden></p>
+        <p class="hero-copy">Explore workouts, sleep and overnight HRV side by side. Start with the demo, or open a snapshot from your own machine.</p>
+      </div>
+      <div class="import-panel">
+        <p class="import-title">Open a snapshot</p>
+        <label for="snapshot-file" class="field-label">Snapshot JSON file</label>
+        <input id="snapshot-file" type="file" accept=".json,application/json" aria-describedby="privacy">
+        <p id="privacy">Your file stays in this tab. No uploads, accounts, or analytics.</p>
+        <button id="reset-demo" type="button" class="subtle" disabled>Reset to demo</button>
+      </div>
+    </section>
+    <p id="data-status" class="data-status" role="status" aria-live="polite"></p>
+    <section class="panel" aria-labelledby="overview-heading">
+      <div class="section-title">
+        <div><p class="eyebrow">01 / OVERVIEW</p><h2 id="overview-heading">Your selected dates</h2></div>
+        <div class="filters">
+          <label for="start-date">From<input id="start-date" type="date"></label>
+          <label for="end-date">Through<input id="end-date" type="date"></label>
+          <label for="activity-type">Activity<select id="activity-type"><option value="">All activities</option></select></label>
+        </div>
+      </div>
+      <p id="filter-error" class="error" role="alert" hidden></p>
+      <div id="summary-cards" class="cards" aria-label="Summary metrics"></div>
+    </section>
+    <section class="panel" aria-labelledby="trend-heading">
+      <div class="section-title">
+        <div><p class="eyebrow">02 / TRENDS</p><h2 id="trend-heading">Training over time</h2></div>
+        <label for="metric" class="metric-picker">Metric<select id="metric"></select></label>
+      </div>
+      <div class="chart" id="chart"></div>
+      <p class="chart-caption" id="chart-caption" aria-live="polite">Select a metric to explore its trend.</p>
+      <details id="chart-details"><summary>View chart values as a table</summary><div class="table-wrap" id="chart-table"></div></details>
+    </section>
+    <section class="panel" aria-labelledby="workout-heading">
+      <div class="section-title">
+        <div><p class="eyebrow">03 / WORKOUT LOG</p><h2 id="workout-heading">Recorded activities</h2></div>
+        <button type="button" id="export-csv">Export filtered CSV</button>
+      </div>
+      <p class="muted" id="workout-count"></p>
+      <div class="table-wrap">
+        <table aria-labelledby="workout-heading">
+          <thead><tr><th scope="col">Date</th><th scope="col">Activity</th><th scope="col">Duration (min)</th><th scope="col">Distance (km)</th><th scope="col">Avg HR (bpm)</th></tr></thead>
+          <tbody id="workout-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel coverage" aria-labelledby="coverage-heading">
+      <p class="eyebrow">04 / COVERAGE</p><h2 id="coverage-heading">What’s in the data</h2>
+      <p id="source-note"></p><ul id="coverage-list"></ul><ul id="warnings-list" hidden></ul>
+    </section>
+  </main>
+  <footer class="wrap"><span>Watch Snapshot · Independent open-source project</span><span>Not affiliated with Garmin. Wearable estimates are not medical measurements.</span></footer>
+</body>
+</html>
